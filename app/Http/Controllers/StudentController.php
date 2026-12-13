@@ -1,36 +1,81 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
+
+use App\Models\Student;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class StudentController extends Controller
 {
+    // Display all students
     public function index()
     {
-        return 'All Students';
+        $students = Student::all();
+
+        return view('students.index', compact('students'));
     }
 
-    public function show($id)
-    {
-        return 'Student ID: ' . $id;
-    }
-
+    // Display create student form
     public function create()
     {
-        return 'Create Student Form';
+        return view('students.create');
     }
 
-    public function store()
+    // Store a new student
+    public function store(Request $request)
     {
-        return 'Student Created Successfully';
+        $validated = $request->validate([
+            'student_number' => 'required|unique:students,student_number',
+            'name' => 'required',
+            'email' => 'required|email',
+        ]);
+
+        Student::create($validated);
+
+        return redirect()->route('students.index')
+            ->with('success', 'Student added successfully!');
     }
 
-    public function update($id)
+    // Display edit student form
+    public function edit($id)
     {
-        return 'Student ' . $id . ' Updated Successfully';
+        $student = Student::findOrFail($id);
+
+        return view('students.edit', compact('student'));
     }
 
+    // Update student information
+    public function update(Request $request, $id)
+    {
+        $student = Student::findOrFail($id);
+
+        $validated = $request->validate([
+            'student_number' => [
+                'required',
+                Rule::unique('students', 'student_number')
+                    ->ignore($student->id),
+            ],
+            'name' => 'required',
+            'email' => 'required|email',
+        ]);
+
+        $student->update($validated);
+
+        return redirect()->route('students.index')
+            ->with('success', 'Student updated successfully!');
+    }
+
+    // Delete a student
     public function destroy($id)
     {
-        return 'Student ' . $id . ' Deleted Successfully';
+        $student = Student::findOrFail($id);
+
+        $student->delete();
+
+        return redirect()->route('students.index')
+            ->with('success', 'Student deleted successfully!');
     }
 }
